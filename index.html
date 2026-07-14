@@ -289,20 +289,38 @@ let state = {
 };
 
 // ---------- AUTH HELPERS ----------
+// ---------- GOOGLE SHEETS API ----------
+// TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI SINI, contoh:
+// 'https://script.google.com/macros/s/AKfycb.../exec'
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycby64GHpzY8op4-Q1dwLPPDF168TKoI8jn93dayvX14dBhWBu0zvRi05BWOqTuU5tZ8k1g/exec';
+
+async function callSheetsApi(action, params={}){
+  if(!SHEETS_API_URL || SHEETS_API_URL.includes('PASTE_URL')){
+    throw new Error('SHEETS_API_URL belum diisi. Lihat instruksi setup Google Sheets.');
+  }
+  const url = new URL(SHEETS_API_URL);
+  url.searchParams.set('action', action);
+  Object.entries(params).forEach(([k,v])=>{
+    url.searchParams.set(k, typeof v==='object' ? JSON.stringify(v) : v);
+  });
+  const res = await fetch(url.toString());
+  return res.json();
+}
+
 async function hashPassword(pw){
   const enc = new TextEncoder().encode(pw);
   const buf = await crypto.subtle.digest('SHA-256', enc);
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function getAdminHash(){
-  try{ const r = await window.storage.get('admin:password_hash', true); return r ? r.value : null; }
-  catch(e){ return null; }
+  try{ const r = await callSheetsApi('getAdminHash'); return r.hash || null; }
+  catch(e){ console.error(e); return null; }
 }
 async function setAdminHash(hash){
-  try{ await window.storage.set('admin:password_hash', hash, true); }catch(e){ console.error(e); }
+  try{ await callSheetsApi('setAdminHash', { hash }); }catch(e){ console.error(e); }
 }
 async function clearAdminHash(){
-  try{ await window.storage.delete('admin:password_hash', true); }catch(e){}
+  try{ await callSheetsApi('clearAdminHash'); }catch(e){ console.error(e); }
 }
 
 function levelFor(section, score){
@@ -325,19 +343,14 @@ function wellbeingPct(section, score){
 
 // ---------- STORAGE ----------
 async function saveSubmission(record){
-  const id = 'submission:' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
-  try{ await window.storage.set(id, JSON.stringify(record), true); }catch(e){ console.error('Gagal menyimpan', e); }
+  try{ await callSheetsApi('saveSubmission', { data: record }); }
+  catch(e){ console.error('Gagal menyimpan', e); alert('Gagal menyimpan hasil asesmen. Periksa koneksi internet Anda dan coba lagi.'); }
 }
 async function loadAllSubmissions(){
   try{
-    const list = await window.storage.list('submission:', true);
-    if(!list || !list.keys) return [];
-    const results = [];
-    for(const k of list.keys){
-      try{ const r = await window.storage.get(k, true); if(r) results.push(JSON.parse(r.value)); }catch(e){}
-    }
-    return results;
-  }catch(e){ return []; }
+    const r = await callSheetsApi('getSubmissions');
+    return r.data || [];
+  }catch(e){ console.error(e); return []; }
 }
 
 // ---------- RENDER HELPERS ----------
