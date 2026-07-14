@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeda — Asesmen Kesejahteraan Pegawai</title>
+<style>
+  @font-face { font-family:'Fraunces-fallback'; src:local('Georgia'); }
+  :root{
+    --bg: #EEF1EB;
+    --surface: #FBFAF6;
+    --surface-2: #E4E8DF;
+    --ink: #22302A;
+    --ink-soft: #55645B;
+    --line: #D3D9CD;
+    --teal: #3E6259;
+    --teal-deep: #2A4640;
+    --ochre: #B9873E;
+    --ochre-soft: #F1E3C8;
+    --brick: #9C4A3D;
+    --brick-soft: #F3DDD8;
+    --good: #4F7A5B;
+    --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+    --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 14px;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  * { box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    background-image: radial-gradient(circle at 15% 0%, #F4F0E4 0%, transparent 40%);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  #app{ max-width: 880px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+    display:flex; align-items:center; gap:8px;
+    margin-bottom: 6px;
+  }
+  .eyebrow::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--teal); display:inline-block; }
+  h1{ font-family:var(--font-display); font-weight:600; font-size:38px; margin:0 0 8px; letter-spacing:-0.01em; }
+  h2{ font-family:var(--font-display); font-weight:600; font-size:26px; margin:0 0 6px; }
+  h3{ font-family:var(--font-display); font-weight:500; font-size:19px; margin:0 0 4px; }
+  p.lead{ color:var(--ink-soft); font-size:16px; max-width:60ch; margin:0 0 28px; }
+
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px;
+  }
+  .card + .card{ margin-top:16px; }
+
+  .role-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:28px; }
+  @media (max-width:640px){ .role-grid{ grid-template-columns:1fr; } }
+  .role-card{
+    background: var(--surface); border:1px solid var(--line); border-radius: var(--radius);
+    padding:28px; cursor:pointer; text-align:left; font-family:inherit;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .role-card:hover{ transform: translateY(-3px); border-color: var(--teal); box-shadow: 0 8px 24px rgba(34,48,42,0.08); }
+  .role-card:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
+  .role-icon{ width:40px; height:40px; }
+  .role-card .cta{ margin-top:auto; font-size:14px; font-weight:600; color:var(--teal); display:flex; align-items:center; gap:6px; }
+
+  .btn{
+    font-family: var(--font-body); font-weight:600; font-size:15px;
+    background: var(--teal); color:#fff; border:none; border-radius:10px;
+    padding:13px 22px; cursor:pointer; transition: background .15s ease, transform .1s ease;
+  }
+  .btn:hover{ background: var(--teal-deep); }
+  .btn:active{ transform: scale(0.98); }
+  .btn:focus-visible{ outline:3px solid var(--ochre); outline-offset:2px; }
+  .btn.secondary{ background:transparent; color:var(--teal); border:1px solid var(--teal); }
+  .btn.secondary:hover{ background: rgba(62,98,89,0.08); }
+  .btn:disabled{ background:var(--line); color:var(--ink-soft); cursor:not-allowed; }
+  .btn-row{ display:flex; gap:12px; margin-top:24px; justify-content:space-between; }
+
+  input[type=text], select{
+    font-family:inherit; font-size:15px; padding:11px 14px; border-radius:8px;
+    border:1px solid var(--line); background:#fff; color:var(--ink); width:100%;
+  }
+  input[type=text]:focus, select:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+  label.field-label{ display:block; font-size:13px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; }
+  .field{ margin-bottom:18px; }
+
+  .progress-track{ display:flex; gap:6px; margin-bottom: 28px; }
+  .progress-seg{ flex:1; height:5px; border-radius:4px; background:var(--surface-2); }
+  .progress-seg.done{ background:var(--teal); }
+  .progress-seg.current{ background:var(--ochre); }
+  .step-label{ font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); margin-bottom:20px; }
+
+  .question{ margin-bottom: 30px; }
+  .question p.qtext{ font-size:17px; font-weight:500; margin:0 0 14px; color:var(--ink); }
+  .likert{ display:flex; gap:8px; flex-wrap:wrap; }
+  .likert button{
+    font-family:inherit; font-size:13.5px; text-align:left; flex:1; min-width:120px;
+    padding:10px 12px; border-radius:9px; border:1px solid var(--line); background:#fff;
+    cursor:pointer; color:var(--ink-soft); transition: all .12s ease;
+  }
+  .likert button:hover{ border-color:var(--teal); }
+  .likert button.selected{ background:var(--teal); color:#fff; border-color:var(--teal); font-weight:600; }
+  .likert button:focus-visible{ outline:2px solid var(--ochre); outline-offset:2px; }
+
+  .rings-wrap{ display:flex; gap:28px; align-items:center; flex-wrap:wrap; }
+  .rings-legend{ display:flex; flex-direction:column; gap:10px; flex:1; min-width:220px; }
+  .legend-row{ display:flex; align-items:center; gap:10px; font-size:14px; }
+  .legend-dot{ width:11px; height:11px; border-radius:50%; flex-shrink:0; }
+  .legend-row .name{ color:var(--ink-soft); flex:1; }
+  .legend-row .val{ font-family:var(--font-mono); font-weight:600; }
+
+  .result-card{ border-left:4px solid var(--teal); }
+  .result-card.level-tinggi, .result-card.level-berat{ border-left-color: var(--brick); }
+  .result-card.level-sedang{ border-left-color: var(--ochre); }
+  .pill{
+    display:inline-block; font-family:var(--font-mono); font-size:12px; padding:3px 10px;
+    border-radius:20px; background:var(--surface-2); color:var(--ink-soft); margin-bottom:10px;
+  }
+  .pill.level-rendah, .pill.level-minimal, .pill.level-ringan, .pill.level-baik{ background:#E1EBE2; color:var(--good); }
+  .pill.level-sedang, .pill.level-cukup{ background:var(--ochre-soft); color:var(--ochre); }
+  .pill.level-tinggi, .pill.level-berat, .pill.level-perhatian{ background:var(--brick-soft); color:var(--brick); }
+
+  .alert-box{
+    background: var(--brick-soft); border:1px solid #E2B7AE; border-radius: var(--radius);
+    padding:22px; margin-top:20px;
+  }
+  .alert-box h3{ color:var(--brick); }
+  .alert-box ul{ margin:10px 0 0; padding-left:20px; }
+  .alert-box a{ color: var(--brick); font-weight:600; }
+
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  th{ text-align:left; font-family:var(--font-mono); font-size:11.5px; text-transform:uppercase;
+      letter-spacing:0.04em; color:var(--ink-soft); font-weight:500; padding:8px 10px; border-bottom:1px solid var(--line); }
+  td{ padding:10px 10px; border-bottom:1px solid var(--surface-2); }
+  tr:last-child td{ border-bottom:none; }
+
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px; }
+  @media (max-width:700px){ .stat-grid{ grid-template-columns:1fr 1fr; } }
+  .stat-card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+  .stat-card .num{ font-family:var(--font-display); font-size:30px; font-weight:600; }
+  .stat-card .lbl{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+
+  .bar-row{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .bar-row .name{ width:130px; font-size:13.5px; color:var(--ink-soft); flex-shrink:0; }
+  .bar-track{ flex:1; height:12px; background:var(--surface-2); border-radius:8px; overflow:hidden; }
+  .bar-fill{ height:100%; border-radius:8px; }
+  .bar-row .num{ width:38px; text-align:right; font-family:var(--font-mono); font-size:13px; }
+
+  .top-bar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+  .switch-link{ font-size:13px; color:var(--ink-soft); background:none; border:none; cursor:pointer; text-decoration:underline; font-family:inherit; }
+  .empty-state{ text-align:center; padding:40px 20px; color:var(--ink-soft); }
+
+  .flag-tag{ display:inline-block; font-size:11px; font-family:var(--font-mono); background:var(--brick-soft); color:var(--brick); padding:2px 8px; border-radius:10px; margin-left:6px; }
+  .note{ font-size:13px; color:var(--ink-soft); margin-top:6px; }
+  .divider{ border:none; border-top:1px solid var(--line); margin:24px 0; }
+
+  .auth-wrap{ max-width:420px; margin: 40px auto 0; }
+  .auth-icon{ width:44px; height:44px; border-radius:12px; background:var(--teal); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:20px; margin-bottom:16px; }
+  .field-error{ color:var(--brick); font-size:13px; margin-top:8px; }
+  .link-btn{ background:none; border:none; color:var(--ink-soft); text-decoration:underline; cursor:pointer; font-family:inherit; font-size:13px; padding:0; }
+  .link-btn:hover{ color:var(--teal); }
+  input[type=password]{ font-family:inherit; font-size:15px; padding:11px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); width:100%; }
+  input[type=password]:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ---------- DATA: instrumen & item ----------
+const LIKERT_4 = ["Tidak pernah","Hampir tidak pernah","Kadang-kadang","Cukup sering","Sangat sering"]; // 0-4 (5 poin, dipakai utk stres & WLB)
+const LIKERT_3 = ["Tidak sama sekali","Beberapa hari","Lebih dari separuh hari","Hampir setiap hari"]; // 0-3 (dipakai utk cemas & depresi)
+const WLB_SCALE = ["Sangat tidak setuju","Tidak setuju","Netral","Setuju","Sangat setuju"];
+
+const SECTIONS = [
+  {
+    key: 'stress', title: 'Tingkat Stres', instrument: 'Skala 10 item',
+    scaleLabels: LIKERT_4, max: 40,
+    reverseIdx: [3,4,6,7],
+    items: [
+      "Dalam sebulan terakhir, seberapa sering Anda marah karena sesuatu yang terjadi di luar dugaan?",
+      "Seberapa sering Anda merasa tidak mampu mengendalikan hal-hal penting dalam hidup Anda?",
+      "Seberapa sering Anda merasa gugup dan tertekan (stres)?",
+      "Seberapa sering Anda merasa yakin akan kemampuan Anda menangani masalah pribadi?",
+      "Seberapa sering Anda merasa segala sesuatunya berjalan sesuai keinginan Anda?",
+      "Seberapa sering Anda merasa tidak sanggup mengatasi semua hal yang harus dilakukan?",
+      "Seberapa sering Anda mampu mengendalikan rasa kesal/marah?",
+      "Seberapa sering Anda merasa berada di atas kendali atas keadaan?",
+      "Seberapa sering Anda marah karena ada hal di luar kendali Anda yang terjadi?",
+      "Seberapa sering Anda merasa kesulitan menumpuk begitu banyak sehingga tidak dapat diatasi?"
+    ],
+    levels: [ [0,13,'Rendah'], [14,26,'Sedang'], [27,40,'Tinggi'] ],
+    advice: {
+      'Rendah': "Tingkat stres Anda tergolong rendah. Pertahankan rutinitas dan kebiasaan sehat yang sudah berjalan baik.",
+      'Sedang': "Tingkat stres Anda tergolong sedang. Coba identifikasi sumber tekanan utama, atur ulang prioritas tugas, dan sisihkan waktu istirahat singkat di sela pekerjaan.",
+      'Tinggi': "Tingkat stres Anda tergolong tinggi. Pertimbangkan bicara dengan atasan/HR mengenai beban kerja, dan luangkan waktu untuk berkonsultasi dengan psikolog atau layanan konseling perusahaan."
+    }
+  },
+  {
+    key: 'anxiety', title: 'Tingkat Kecemasan', instrument: 'Skala 7 item',
+    scaleLabels: LIKERT_3, max: 21, reverseIdx: [],
+    items: [
+      "Merasa gugup, cemas, atau tegang",
+      "Tidak mampu menghentikan atau mengendalikan rasa khawatir",
+      "Terlalu khawatir tentang berbagai hal",
+      "Sulit untuk rileks",
+      "Sangat gelisah sehingga sulit untuk duduk diam",
+      "Menjadi mudah kesal atau marah",
+      "Merasa takut seperti akan terjadi sesuatu yang buruk"
+    ],
+    levels: [ [0,4,'Minimal'], [5,9,'Ringan'], [10,14,'Sedang'], [15,21,'Berat'] ],
+    advice: {
+      'Minimal': "Gejala kecemasan Anda minimal. Tidak ada tindakan khusus yang diperlukan saat ini.",
+      'Ringan': "Gejala kecemasan ringan terdeteksi. Latihan pernapasan singkat dan menjaga pola tidur dapat membantu.",
+      'Sedang': "Gejala kecemasan sedang terdeteksi. Pertimbangkan untuk berbicara dengan seseorang yang Anda percaya atau tenaga profesional.",
+      'Berat': "Gejala kecemasan berat terdeteksi. Sangat disarankan untuk berkonsultasi dengan psikolog/psikiater dalam waktu dekat."
+    }
+  },
+  {
+    key: 'depression', title: 'Suasana Hati (Depresi)', instrument: 'Skala 9 item',
+    scaleLabels: LIKERT_3, max: 27, reverseIdx: [],
+    items: [
+      "Kurang tertarik atau bergairah dalam melakukan sesuatu",
+      "Merasa murung, sedih, atau putus asa",
+      "Sulit tidur, mudah terbangun, atau justru tidur berlebihan",
+      "Merasa lelah atau kurang bertenaga",
+      "Nafsu makan menurun atau justru berlebihan",
+      "Merasa buruk tentang diri sendiri — merasa gagal atau mengecewakan diri sendiri/keluarga",
+      "Sulit berkonsentrasi pada berbagai hal, misalnya membaca atau bekerja",
+      "Bergerak/berbicara sangat lambat, atau sebaliknya gelisah dan lebih banyak bergerak dari biasanya",
+      "Berpikir bahwa lebih baik mati, atau berpikir untuk menyakiti diri sendiri dengan cara apapun"
+    ],
+    levels: [ [0,4,'Minimal'], [5,9,'Ringan'], [10,14,'Sedang'], [15,19,'Sedang-Berat'], [20,27,'Berat'] ],
+    advice: {
+      'Minimal': "Suasana hati Anda tergolong stabil. Tidak ada tindakan khusus yang diperlukan saat ini.",
+      'Ringan': "Ada indikasi ringan pada suasana hati. Menjaga aktivitas fisik dan hubungan sosial dapat membantu.",
+      'Sedang': "Ada indikasi sedang pada suasana hati. Disarankan berbicara dengan tenaga profesional kesehatan jiwa.",
+      'Sedang-Berat': "Indikasi cukup signifikan. Sangat disarankan menjadwalkan konsultasi dengan psikolog/psikiater.",
+      'Berat': "Indikasi signifikan pada suasana hati. Segera pertimbangkan konsultasi profesional; Anda tidak harus menghadapinya sendirian."
+    },
+    selfHarmIdx: 8
+  },
+  {
+    key: 'wlb', title: 'Keseimbangan Kerja-Hidup', instrument: 'Skala 6 item', invert: true,
+    scaleLabels: WLB_SCALE, max: 24, reverseIdx: [],
+    items: [
+      "Saya bisa menyeimbangkan tuntutan pekerjaan dan kehidupan pribadi",
+      "Saya memiliki cukup waktu untuk istirahat di luar jam kerja",
+      "Beban kerja saya terasa wajar dan dapat dikelola",
+      "Saya jarang membawa pikiran/urusan pekerjaan ke rumah",
+      "Saya merasa didukung oleh atasan atau tim saat menghadapi tekanan kerja",
+      "Saya merasa punya kendali atas jadwal dan cara saya bekerja"
+    ],
+    levels: [ [0,8,'Perhatian'], [9,16,'Cukup'], [17,24,'Baik'] ],
+    advice: {
+      'Perhatian': "Keseimbangan kerja-hidup Anda perlu perhatian. Bicarakan beban kerja dengan atasan, dan coba tetapkan batas waktu kerja yang lebih jelas.",
+      'Cukup': "Keseimbangan kerja-hidup Anda cukup baik. Ada ruang untuk perbaikan kecil, misalnya menjaga waktu istirahat lebih konsisten.",
+      'Baik': "Keseimbangan kerja-hidup Anda tergolong baik. Pertahankan pola ini."
+    }
+  }
+];
+
+const DEPARTEMEN = ["Bagian Perencanaan","Bagian Manajemen Kinerja dan Risiko","Bagian Penganggaran","Bagian Perbendaharaan","Bagian Akuntansi dan Pelaporan Keuangan"];
+
+// ---------- STATE ----------
+let state = {
+  screen: 'role',      // role | employee-intro | employee-quiz | employee-result | hr-gate | hr
+  sectionIdx: 0,
+  answers: {},          // { sectionKey: [values] }
+  meta: { nama: '', anonim: false, departemen: DEPARTEMEN[0] },
+  lastResult: null,
+  hrData: null,
+  hrUnlocked: false,
+  hrMode: 'checking',   // checking | setup | login
+  hrError: ''
+};
+
+// ---------- AUTH HELPERS ----------
+async function hashPassword(pw){
+  const enc = new TextEncoder().encode(pw);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function getAdminHash(){
+  try{ const r = await window.storage.get('admin:password_hash', true); return r ? r.value : null; }
+  catch(e){ return null; }
+}
+async function setAdminHash(hash){
+  try{ await window.storage.set('admin:password_hash', hash, true); }catch(e){ console.error(e); }
+}
+async function clearAdminHash(){
+  try{ await window.storage.delete('admin:password_hash', true); }catch(e){}
+}
+
+function levelFor(section, score){
+  for(const [lo,hi,label] of section.levels){ if(score>=lo && score<=hi) return label; }
+  return section.levels[section.levels.length-1][2];
+}
+function levelClass(label){
+  return 'level-' + label.toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'');
+}
+function scoreSection(section){
+  const vals = state.answers[section.key] || [];
+  let sum = 0;
+  vals.forEach((v,i)=>{ sum += section.reverseIdx.includes(i) ? (4-v) : v; });
+  return sum;
+}
+function wellbeingPct(section, score){
+  const pct = score / section.max * 100;
+  return section.invert ? pct : (100 - pct);
+}
+
+// ---------- STORAGE ----------
+async function saveSubmission(record){
+  const id = 'submission:' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+  try{ await window.storage.set(id, JSON.stringify(record), true); }catch(e){ console.error('Gagal menyimpan', e); }
+}
+async function loadAllSubmissions(){
+  try{
+    const list = await window.storage.list('submission:', true);
+    if(!list || !list.keys) return [];
+    const results = [];
+    for(const k of list.keys){
+      try{ const r = await window.storage.get(k, true); if(r) results.push(JSON.parse(r.value)); }catch(e){}
+    }
+    return results;
+  }catch(e){ return []; }
+}
+
+// ---------- RENDER HELPERS ----------
+function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  if(state.screen==='role') app.appendChild(renderRole());
+  else if(state.screen==='employee-intro') app.appendChild(renderIntro());
+  else if(state.screen==='employee-quiz') app.appendChild(renderQuiz());
+  else if(state.screen==='employee-result') app.appendChild(renderResult());
+  else if(state.screen==='hr-gate') renderHRGate(app);
+  else if(state.screen==='hr'){
+    if(!state.hrUnlocked){ state.screen='hr-gate'; state.hrMode='checking'; render(); return; }
+    renderHR(app);
+  }
+}
+
+function renderRole(){
+  const wrap = el(`
+    <div>
+      <div class="eyebrow">Jeda · Program Kesejahteraan Pegawai</div>
+      <h1>Bagaimana keadaan Anda minggu ini?</h1>
+      <p class="lead">Asesmen singkat 4 dimensi — stres, kecemasan, suasana hati, dan keseimbangan kerja-hidup — untuk membantu Anda dan tim HR memahami kondisi kesejahteraan di tempat kerja. Membutuhkan waktu sekitar 5 menit.</p>
+      <div class="card">
+        <h3>Mulai asesmen kesejahteraan Anda</h3>
+        <p style="color:var(--ink-soft);font-size:14.5px;margin:0 0 18px;">Jawaban Anda bersifat rahasia. Anda dapat memilih untuk mengisi secara anonim.</p>
+        <button class="btn" id="btn-pegawai">Mulai Asesmen →</button>
+      </div>
+      <p class="note" style="margin-top:20px;">Alat ini adalah skrining awal, bukan diagnosis klinis. Untuk pemahaman lebih lanjut, konsultasikan dengan psikolog, psikiater, atau layanan konseling perusahaan Anda.</p>
+    </div>
+  `);
+  wrap.querySelector('#btn-pegawai').onclick = ()=>{ state.screen='employee-intro'; render(); };
+  return wrap;
+}
+
+function renderIntro(){
+  const wrap = el(`
+    <div>
+      <button class="switch-link" id="back">← Kembali</button>
+      <div class="eyebrow" style="margin-top:16px;">Sebelum mulai</div>
+      <h2>Sedikit tentang Anda</h2>
+      <p class="lead">Informasi ini membantu HR melihat pola per bagian. Anda dapat memilih mode anonim.</p>
+      <div class="card">
+        <div class="field">
+          <label class="field-label">Nama (opsional)</label>
+          <input type="text" id="nama" placeholder="Kosongkan jika ingin anonim">
+        </div>
+        <div class="field">
+          <label class="field-label">Bagian</label>
+          <select id="departemen">${DEPARTEMEN.map(d=>`<option value="${d}">${d}</option>`).join('')}</select>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft);cursor:pointer;">
+          <input type="checkbox" id="anonim" style="width:16px;height:16px;">
+          Kirim sepenuhnya anonim (nama tidak akan disimpan)
+        </label>
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button class="btn" id="mulai">Mulai Asesmen</button>
+      </div>
+    </div>
+  `);
+  wrap.querySelector('#back').onclick = ()=>{ state.screen='role'; render(); };
+  wrap.querySelector('#mulai').onclick = ()=>{
+    state.meta.nama = wrap.querySelector('#nama').value.trim();
+    state.meta.departemen = wrap.querySelector('#departemen').value;
+    state.meta.anonim = wrap.querySelector('#anonim').checked;
+    state.sectionIdx = 0;
+    state.answers = {};
+    state.screen = 'employee-quiz';
+    render();
+  };
+  return wrap;
+}
+
+function renderQuiz(){
+  const section = SECTIONS[state.sectionIdx];
+  const answers = state.answers[section.key] || (state.answers[section.key] = new Array(section.items.length).fill(null));
+  const allAnswered = answers.every(v=>v!==null);
+
+  const wrap = el(`<div></div>`);
+  const progress = el(`<div class="progress-track"></div>`);
+  SECTIONS.forEach((s,i)=>{
+    progress.appendChild(el(`<div class="progress-seg ${i<state.sectionIdx?'done':(i===state.sectionIdx?'current':'')}"></div>`));
+  });
+  wrap.appendChild(progress);
+  wrap.appendChild(el(`<div class="step-label">TAHAP ${state.sectionIdx+1} DARI ${SECTIONS.length} · ${section.instrument.toUpperCase()}</div>`));
+  wrap.appendChild(el(`<h2>${section.title}</h2>`));
+  wrap.appendChild(el(`<p class="lead">Pilih jawaban yang paling menggambarkan kondisi Anda dalam 2 minggu terakhir.</p>`));
+
+  const card = el(`<div class="card"></div>`);
+  section.items.forEach((q, i)=>{
+    const qDiv = el(`<div class="question"><p class="qtext">${i+1}. ${q}</p><div class="likert"></div></div>`);
+    const likert = qDiv.querySelector('.likert');
+    section.scaleLabels.forEach((label, val)=>{
+      const b = el(`<button type="button">${label}</button>`);
+      if(answers[i]===val) b.classList.add('selected');
+      b.onclick = ()=>{
+        answers[i]=val;
+        card.querySelectorAll('.question')[i].querySelectorAll('.likert button').forEach((btn,vi)=>btn.classList.toggle('selected', vi===val));
+        nextBtn.disabled = !answers.every(v=>v!==null);
+      };
+      likert.appendChild(b);
+    });
+    card.appendChild(qDiv);
+  });
+  wrap.appendChild(card);
+
+  const btnRow = el(`<div class="btn-row"></div>`);
+  const backBtn = el(`<button class="btn secondary">${state.sectionIdx===0 ? 'Batal' : '← Sebelumnya'}</button>`);
+  const nextBtn = el(`<button class="btn">${state.sectionIdx===SECTIONS.length-1 ? 'Lihat Hasil' : 'Selanjutnya →'}</button>`);
+  nextBtn.disabled = !allAnswered;
+  backBtn.onclick = ()=>{
+    if(state.sectionIdx===0){ state.screen='employee-intro'; } else { state.sectionIdx--; }
+    render();
+  };
+  nextBtn.onclick = async ()=>{
+    if(state.sectionIdx < SECTIONS.length-1){ state.sectionIdx++; render(); }
+    else { await finishQuiz(); }
+  };
+  btnRow.appendChild(backBtn); btnRow.appendChild(nextBtn);
+  wrap.appendChild(btnRow);
+  return wrap;
+}
+
+async function finishQuiz(){
+  const results = SECTIONS.map(section=>{
+    const score = scoreSection(section);
+    const level = levelFor(section, score);
+    return { key: section.key, title: section.title, score, max: section.max, level, wellbeing: wellbeingPct(section, score) };
+  });
+  const depSection = SECTIONS.find(s=>s.key==='depression');
+  const depAnswers = state.answers['depression'] || [];
+  const selfHarmFlag = (depAnswers[depSection.selfHarmIdx] || 0) > 0;
+  const riskFlag = selfHarmFlag || results.some(r=> ['Tinggi','Berat','Sedang-Berat'].includes(r.level));
+
+  state.lastResult = { results, selfHarmFlag, riskFlag };
+
+  const record = {
+    ts: Date.now(),
+    nama: state.meta.anonim ? '' : state.meta.nama,
+    anonim: state.meta.anonim || !state.meta.nama,
+    departemen: state.meta.departemen,
+    scores: Object.fromEntries(results.map(r=>[r.key, r.score])),
+    levels: Object.fromEntries(results.map(r=>[r.key, r.level])),
+    riskFlag, selfHarmFlag
+  };
+  await saveSubmission(record);
+  state.screen = 'employee-result';
+  render();
+}
+
+function ringsSVG(results){
+  const colors = { stress:'#3E6259', anxiety:'#B9873E', depression:'#9C4A3D', wlb:'#4F7A5B' };
+  const cx=110, cy=110;
+  let svg = `<svg viewBox="0 0 220 220" width="220" height="220" style="flex-shrink:0;">`;
+  results.forEach((r,i)=>{
+    const radius = 34 + i*22;
+    const circumference = 2*Math.PI*radius;
+    const pct = Math.max(4, r.wellbeing);
+    const dash = circumference * pct/100;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="var(--surface-2)" stroke-width="14"/>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${colors[r.key]}" stroke-width="14"
+             stroke-dasharray="${dash} ${circumference}" stroke-linecap="round"
+             transform="rotate(-90 ${cx} ${cy})"/>`;
+  });
+  svg += `</svg>`;
+  return svg;
+}
+
+function renderResult(){
+  const { results, selfHarmFlag } = state.lastResult;
+  const wrap = el(`<div></div>`);
+  wrap.appendChild(el(`<div class="eyebrow">Hasil Anda</div>`));
+  wrap.appendChild(el(`<h2>Ringkasan kesejahteraan Anda</h2>`));
+  wrap.appendChild(el(`<p class="lead">Cincin luar yang lebih penuh menandakan kondisi yang lebih baik pada dimensi tersebut.</p>`));
+
+  const ringsCard = el(`<div class="card"><div class="rings-wrap"></div></div>`);
+  const ringsWrap = ringsCard.querySelector('.rings-wrap');
+  ringsWrap.appendChild(el(ringsSVG(results)));
+  const legend = el(`<div class="rings-legend"></div>`);
+  const colors = { stress:'#3E6259', anxiety:'#B9873E', depression:'#9C4A3D', wlb:'#4F7A5B' };
+  results.forEach(r=>{
+    legend.appendChild(el(`<div class="legend-row"><span class="legend-dot" style="background:${colors[r.key]}"></span><span class="name">${r.title}</span><span class="val">${r.score}/${r.max}</span></div>`));
+  });
+  ringsWrap.appendChild(legend);
+  wrap.appendChild(ringsCard);
+
+  results.forEach(r=>{
+    const section = SECTIONS.find(s=>s.key===r.key);
+    const card = el(`
+      <div class="card result-card ${levelClass(r.level)}">
+        <span class="pill ${levelClass(r.level)}">${r.level.toUpperCase()}</span>
+        <h3>${r.title}</h3>
+        <p style="margin:0;color:var(--ink-soft);font-size:14.5px;">${section.advice[r.level]}</p>
+      </div>
+    `);
+    wrap.appendChild(card);
+  });
+
+  if(selfHarmFlag){
+    wrap.appendChild(el(`
+      <div class="alert-box">
+        <h3>Kami peduli dengan keselamatan Anda</h3>
+        <p style="margin:0 0 8px;color:var(--ink);font-size:14.5px;">Salah satu jawaban Anda menunjukkan Anda mungkin memiliki pikiran untuk menyakiti diri sendiri. Anda tidak sendirian, dan bantuan tersedia — segera hubungi:</p>
+        <ul style="font-size:14px;color:var(--ink);">
+          <li><strong>119 ext. 8</strong> — Layanan SEJIWA, Kementerian Kesehatan RI (24 jam)</li>
+          <li><strong>1500-567</strong> — Halo Kemenkes</li>
+          <li><a href="https://www.healing119.id" target="_blank" rel="noopener">healing119.id</a> — konseling daring gratis</li>
+        </ul>
+        <p class="note">Jika Anda merasa dalam bahaya saat ini, segera hubungi 119 atau layanan gawat darurat terdekat.</p>
+      </div>
+    `));
+  }
+
+  wrap.appendChild(el(`<hr class="divider">`));
+  wrap.appendChild(el(`<p class="note">Ini adalah alat skrining, bukan diagnosis. Untuk pemahaman lebih lanjut, konsultasikan dengan psikolog, psikiater, atau layanan konseling perusahaan Anda.</p>`));
+  const btnRow = el(`<div class="btn-row" style="justify-content:flex-start;"></div>`);
+  const restart = el(`<button class="btn secondary">Kembali ke Beranda</button>`);
+  restart.onclick = ()=>{ state.screen='role'; state.answers={}; render(); };
+  btnRow.appendChild(restart);
+  wrap.appendChild(btnRow);
+  return wrap;
+}
+
+// ---------- HR LOGIN / SETUP ----------
+async function renderHRGate(app){
+  app.innerHTML = '';
+  const back = el(`<button class="switch-link">← Kembali ke halaman asesmen pegawai</button>`);
+  back.onclick = ()=>{ state.screen='role'; render(); };
+  app.appendChild(back);
+
+  if(state.hrMode==='checking'){
+    app.appendChild(el(`<div class="empty-state">Memeriksa akses…</div>`));
+    const hash = await getAdminHash();
+    state.hrMode = hash ? 'login' : 'setup';
+    render();
+    return;
+  }
+
+  const wrap = el(`<div class="auth-wrap"></div>`);
+  wrap.appendChild(el(`<div class="auth-icon">HR</div>`));
+
+  if(state.hrMode==='setup'){
+    wrap.appendChild(el(`<h2>Buat kata sandi admin HR</h2>`));
+    wrap.appendChild(el(`<p class="lead">Ini pertama kalinya dashboard HR diakses. Buat kata sandi yang akan dipakai bersama oleh tim HR untuk masuk.</p>`));
+    const card = el(`
+      <div class="card">
+        <div class="field"><label class="field-label">Kata sandi baru</label><input type="password" id="pw1" placeholder="Minimal 6 karakter"></div>
+        <div class="field"><label class="field-label">Ulangi kata sandi</label><input type="password" id="pw2"></div>
+        <div id="err"></div>
+        <button class="btn" id="save-pw" style="width:100%;margin-top:6px;">Simpan &amp; Masuk</button>
+      </div>
+    `);
+    wrap.appendChild(card);
+    card.querySelector('#save-pw').onclick = async ()=>{
+      const pw1 = card.querySelector('#pw1').value;
+      const pw2 = card.querySelector('#pw2').value;
+      const errBox = card.querySelector('#err');
+      errBox.innerHTML = '';
+      if(pw1.length < 6){ errBox.appendChild(el(`<div class="field-error">Kata sandi minimal 6 karakter.</div>`)); return; }
+      if(pw1 !== pw2){ errBox.appendChild(el(`<div class="field-error">Kata sandi tidak cocok.</div>`)); return; }
+      const hash = await hashPassword(pw1);
+      await setAdminHash(hash);
+      state.hrUnlocked = true;
+      state.screen = 'hr';
+      render();
+    };
+    wrap.appendChild(el(`<p class="note">Catatan: kata sandi disimpan dalam bentuk hash di penyimpanan bersama. Ini cocok untuk penggunaan tim internal, namun bukan sistem otentikasi tingkat enterprise.</p>`));
+  } else {
+    wrap.appendChild(el(`<h2>Masuk sebagai Admin HR</h2>`));
+    wrap.appendChild(el(`<p class="lead">Masukkan kata sandi admin HR untuk melihat dashboard kesejahteraan tim.</p>`));
+    const card = el(`
+      <div class="card">
+        <div class="field"><label class="field-label">Kata sandi</label><input type="password" id="pw"></div>
+        <div id="err"></div>
+        <button class="btn" id="login-btn" style="width:100%;margin-top:6px;">Masuk</button>
+      </div>
+    `);
+    wrap.appendChild(card);
+    const pwInput = card.querySelector('#pw');
+    const doLogin = async ()=>{
+      const errBox = card.querySelector('#err');
+      errBox.innerHTML = '';
+      const hash = await hashPassword(pwInput.value);
+      const stored = await getAdminHash();
+      if(hash === stored){
+        state.hrUnlocked = true;
+        state.screen = 'hr';
+        render();
+      } else {
+        errBox.appendChild(el(`<div class="field-error">Kata sandi salah. Coba lagi.</div>`));
+      }
+    };
+    card.querySelector('#login-btn').onclick = doLogin;
+    pwInput.addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+
+    const resetLink = el(`<button class="link-btn" style="margin-top:14px;">Lupa kata sandi? Atur ulang</button>`);
+    resetLink.onclick = async ()=>{
+      if(confirm('Mengatur ulang kata sandi akan menghapus akses HR saat ini dan meminta pembuatan kata sandi baru. Lanjutkan?')){
+        await clearAdminHash();
+        state.hrMode = 'setup';
+        render();
+      }
+    };
+    wrap.appendChild(resetLink);
+  }
+  app.appendChild(wrap);
+}
+
+// ---------- HR DASHBOARD ----------
+async function renderHR(app){
+  app.appendChild(el(`<div class="empty-state">Memuat data…</div>`));
+  const subs = await loadAllSubmissions();
+  app.innerHTML = '';
+
+  const top = el(`<div class="top-bar"></div>`);
+  top.appendChild(el(`<div><div class="eyebrow">Dashboard HR</div><h2 style="margin:0;">Ringkasan Kesejahteraan Tim</h2></div>`));
+  const rightBtns = el(`<div style="display:flex;gap:16px;align-items:center;"></div>`);
+  const backBtn = el(`<button class="switch-link">← Beranda</button>`);
+  backBtn.onclick = ()=>{ state.screen='role'; render(); };
+  const logoutBtn = el(`<button class="switch-link">Keluar</button>`);
+  logoutBtn.onclick = ()=>{ state.hrUnlocked=false; state.screen='role'; render(); };
+  rightBtns.appendChild(backBtn); rightBtns.appendChild(logoutBtn);
+  top.appendChild(rightBtns);
+  app.appendChild(top);
+
+  app.appendChild(el(`<p class="lead">Data bersifat agregat. Nama hanya ditampilkan jika pegawai memilih untuk tidak anonim.</p>`));
+
+  if(subs.length===0){
+    app.appendChild(el(`<div class="card"><div class="empty-state">Belum ada data asesmen yang masuk.<br>Bagikan tautan asesmen ini kepada pegawai untuk mulai mengumpulkan data.</div></div>`));
+    return;
+  }
+
+  const flagged = subs.filter(s=>s.riskFlag).length;
+  const selfHarm = subs.filter(s=>s.selfHarmFlag).length;
+  const stats = el(`<div class="stat-grid"></div>`);
+  stats.appendChild(el(`<div class="stat-card"><div class="num">${subs.length}</div><div class="lbl">Total pengisian</div></div>`));
+  stats.appendChild(el(`<div class="stat-card"><div class="num">${new Set(subs.map(s=>s.departemen)).size}</div><div class="lbl">Bagian terwakili</div></div>`));
+  stats.appendChild(el(`<div class="stat-card"><div class="num" style="color:${flagged?'var(--brick)':'var(--ink)'}">${flagged}</div><div class="lbl">Perlu perhatian lanjut</div></div>`));
+  stats.appendChild(el(`<div class="stat-card"><div class="num" style="color:${selfHarm?'var(--brick)':'var(--ink)'}">${selfHarm}</div><div class="lbl">Flag risiko tinggi</div></div>`));
+  app.appendChild(stats);
+
+  // rata-rata per dimensi
+  const dims = [
+    {key:'stress', title:'Stres', max:40, color:'#3E6259'},
+    {key:'anxiety', title:'Kecemasan', max:21, color:'#B9873E'},
+    {key:'depression', title:'Depresi', max:27, color:'#9C4A3D'},
+    {key:'wlb', title:'Keseimbangan Kerja-Hidup', max:24, color:'#4F7A5B'}
+  ];
+  const avgCard = el(`<div class="card"><h3 style="margin-bottom:16px;">Rata-rata skor per dimensi</h3></div>`);
+  dims.forEach(d=>{
+    const vals = subs.map(s=>s.scores[d.key]||0);
+    const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+    const pct = avg/d.max*100;
+    avgCard.appendChild(el(`
+      <div class="bar-row">
+        <div class="name">${d.title}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${d.color};"></div></div>
+        <div class="num">${avg.toFixed(1)}</div>
+      </div>
+    `));
+  });
+  app.appendChild(avgCard);
+
+  // breakdown bagian
+  const deptMap = {};
+  subs.forEach(s=>{ (deptMap[s.departemen] = deptMap[s.departemen]||[]).push(s); });
+  const deptCard = el(`<div class="card"><h3 style="margin-bottom:14px;">Berdasarkan bagian</h3></div>`);
+  const deptTable = el(`<table><thead><tr><th>Bagian</th><th>Jumlah</th><th>Rata² Stres</th><th>Rata² Cemas</th><th>Rata² Depresi</th><th>Rata² WLB</th></tr></thead><tbody></tbody></table>`);
+  Object.entries(deptMap).forEach(([dept, arr])=>{
+    const avg = (key)=> (arr.reduce((a,s)=>a+(s.scores[key]||0),0)/arr.length).toFixed(1);
+    deptTable.querySelector('tbody').appendChild(el(`
+      <tr><td>${dept}</td><td>${arr.length}</td><td>${avg('stress')}</td><td>${avg('anxiety')}</td><td>${avg('depression')}</td><td>${avg('wlb')}</td></tr>
+    `));
+  });
+  deptCard.appendChild(deptTable);
+  app.appendChild(deptCard);
+
+  // daftar submission terbaru
+  const listCard = el(`<div class="card"><h3 style="margin-bottom:14px;">Pengisian terbaru</h3></div>`);
+  const listTable = el(`<table><thead><tr><th>Tanggal</th><th>Nama</th><th>Bagian</th><th>Stres</th><th>Cemas</th><th>Depresi</th><th>WLB</th></tr></thead><tbody></tbody></table>`);
+  subs.sort((a,b)=>b.ts-a.ts).slice(0,25).forEach(s=>{
+    const date = new Date(s.ts).toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'});
+    const name = s.anonim ? '<em style="color:var(--ink-soft);">Anonim</em>' : (s.nama || '<em style="color:var(--ink-soft);">Anonim</em>');
+    const flagTag = s.riskFlag ? '<span class="flag-tag">PERHATIAN</span>' : '';
+    listTable.querySelector('tbody').appendChild(el(`
+      <tr><td>${date}</td><td>${name}${flagTag}</td><td>${s.departemen}</td><td>${s.scores.stress}</td><td>${s.scores.anxiety}</td><td>${s.scores.depression}</td><td>${s.scores.wlb}</td></tr>
+    `));
+  });
+  listCard.appendChild(listTable);
+  app.appendChild(listCard);
+
+  app.appendChild(el(`<p class="note" style="margin-top:16px;">Untuk kasus dengan tanda "PERHATIAN", disarankan pendekatan personal yang suportif dan rujukan ke layanan konseling profesional, bukan tindakan administratif.</p>`));
+}
+
+const HR_ENTRY_HASH = '#hr-admin';
+
+function checkEntryPoint(){
+  if(location.hash === HR_ENTRY_HASH){
+    state.screen = 'hr-gate';
+    state.hrMode = 'checking';
+  }
+}
+
+checkEntryPoint();
+render();
+</script>
+</body>
+</html>
